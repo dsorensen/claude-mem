@@ -8,7 +8,7 @@ import type { EventHandler, NormalizedHookInput, HookResult } from '../types.js'
 import { ensureWorkerRunning, workerHttpRequest } from '../../shared/worker-utils.js';
 import { logger } from '../../utils/logger.js';
 import { HOOK_EXIT_CODES } from '../../shared/hook-constants.js';
-import { isProjectExcluded } from '../../utils/project-filter.js';
+import { isProjectExcluded, isProjectFullCapture } from '../../utils/project-filter.js';
 import { SettingsDefaultsManager } from '../../shared/SettingsDefaultsManager.js';
 import { USER_SETTINGS_PATH } from '../../shared/paths.js';
 import { normalizePlatformSource } from '../../shared/platform-source.js';
@@ -43,6 +43,14 @@ export const observationHandler: EventHandler = {
     const settings = SettingsDefaultsManager.loadFromFile(USER_SETTINGS_PATH);
     if (isProjectExcluded(cwd, settings.CLAUDE_MEM_EXCLUDED_PROJECTS)) {
       logger.debug('HOOK', 'Project excluded from tracking, skipping observation', { cwd, toolName });
+      return { continue: true, suppressOutput: true };
+    }
+
+    // Check if project is opted in for full observation capture
+    // When FULL_CAPTURE_PROJECTS is set, only matching projects get observations
+    // (non-matching projects still get session summaries via the Stop hook)
+    if (!isProjectFullCapture(cwd, settings.CLAUDE_MEM_FULL_CAPTURE_PROJECTS)) {
+      logger.debug('HOOK', 'Project not in full-capture list, skipping observation (summaries still active)', { cwd, toolName });
       return { continue: true, suppressOutput: true };
     }
 

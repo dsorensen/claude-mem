@@ -11,7 +11,7 @@ import { logger } from '../../utils/logger.js';
 import { parseJsonArray } from '../../shared/timeline-formatting.js';
 import { statSync } from 'fs';
 import path from 'path';
-import { isProjectExcluded } from '../../utils/project-filter.js';
+import { isProjectExcluded, isProjectFullCapture } from '../../utils/project-filter.js';
 import { SettingsDefaultsManager } from '../../shared/SettingsDefaultsManager.js';
 import { USER_SETTINGS_PATH } from '../../shared/paths.js';
 import { getProjectContext } from '../../utils/project-name.js';
@@ -189,6 +189,11 @@ export const fileContextHandler: EventHandler = {
     const settings = SettingsDefaultsManager.loadFromFile(USER_SETTINGS_PATH);
     if (input.cwd && isProjectExcluded(input.cwd, settings.CLAUDE_MEM_EXCLUDED_PROJECTS)) {
       logger.debug('HOOK', 'Project excluded from tracking, skipping file context', { cwd: input.cwd });
+      return { continue: true, suppressOutput: true };
+    }
+
+    // Skip file context injection for projects not in full-capture list
+    if (input.cwd && !isProjectFullCapture(input.cwd, settings.CLAUDE_MEM_FULL_CAPTURE_PROJECTS)) {
       return { continue: true, suppressOutput: true };
     }
 

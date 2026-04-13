@@ -71,3 +71,41 @@ export function isProjectExcluded(projectPath: string, exclusionPatterns: string
 
   return false;
 }
+
+/**
+ * Check if a project is opted in for full observation capture.
+ * When CLAUDE_MEM_FULL_CAPTURE_PROJECTS is empty, all projects get full capture (backwards-compatible).
+ * When set, only matching projects get observations — others still get session summaries.
+ *
+ * @param projectPath - Current working directory (absolute path)
+ * @param fullCapturePatterns - Comma-separated glob patterns (e.g., "~/Projects/main-app,~/Projects/backend")
+ * @returns true if project should get full observation capture
+ */
+export function isProjectFullCapture(projectPath: string, fullCapturePatterns: string): boolean {
+  if (!fullCapturePatterns || !fullCapturePatterns.trim()) {
+    return true;  // Empty = all projects get full capture
+  }
+
+  // Normalize cwd path separators
+  const normalizedProjectPath = projectPath.replace(/\\/g, '/');
+
+  // Parse comma-separated patterns
+  const patternList = fullCapturePatterns
+    .split(',')
+    .map(p => p.trim())
+    .filter(Boolean);
+
+  for (const pattern of patternList) {
+    try {
+      const regex = globToRegex(pattern);
+      if (regex.test(normalizedProjectPath)) {
+        return true;
+      }
+    } catch {
+      // Invalid pattern, skip it
+      continue;
+    }
+  }
+
+  return false;
+}
